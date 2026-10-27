@@ -423,26 +423,34 @@ string Purgatory::getHint(const string &secret, const string &guess) {
 }
 
 int Purgatory::numberOfBoomeranges(const vector<vector<int>> &points) {
-  int n = points.size();
+  const size_t n = points.size();
+  if (n < 3)
+    return 0;
+
+  unordered_map<int, int> distCount;
+  distCount.reserve(n - 1);
+
   int total = 0;
 
-  for (int i = 0; i < n; ++i) {
-    // cache behavior
-    unordered_map<int, int> distCount;
-    distCount.reserve(n);
+  for (size_t i = 0; i < n; ++i) {
+    distCount.clear();
 
-    for (int j = 0; j < n; ++j) {
+    const int x = points[i][0];
+    const int y = points[i][1];
+
+    for (size_t j = 0; j < n; ++j) {
       if (i == j)
         continue;
 
-      int dx = points[i][0] - points[j][0];
-      int dy = points[i][1] - points[j][1];
+      const int dx = x - points[j][0];
+      const int dy = y - points[j][1];
 
-      int dist = dx * dx + dy * dy;
+      const int dist = dx * dx + dy * dy;
 
       // cpu pipeline
-      total += 2 * distCount[dist];
-      ++distCount[dist];
+      int &count = distCount[dist];
+      total += 2 * count;
+      ++count;
     }
   }
 
@@ -450,130 +458,146 @@ int Purgatory::numberOfBoomeranges(const vector<vector<int>> &points) {
 }
 
 char Purgatory::findTheDifference(string s, string t) {
-  char xor_result = 0;
-  int n = s.size();
+  const size_t n = s.size();
+
+  unsigned char diff = static_cast<unsigned char>(t[n]);
 
   // cahce behavior
-  for (int i = 0; i < n; ++i) {
-    xor_result ^= s[i];
-    xor_result ^= t[i];
+  for (size_t i = 0; i < n; ++i) {
+    diff ^= static_cast<unsigned char>(s[i]) ^ static_cast<unsigned char>(t[i]);
   }
 
-  xor_result ^= t[n];
-
-  return xor_result;
+  return static_cast<char>(diff);
 }
 
 vector<int> Purgatory::findAnagrams(string s, string p) {
   vector<int> result;
 
+  const size_t n = s.size();
+  const size_t m = p.size();
+
+  if (m == 0 || m > n)
+    return result;
+
   // cache behavior
-  int freq[26] = {0};
+  int balance[26] = {};
 
   for (char c : p)
-    freq[c - 'a']++;
+    ++balance[c - 'a'];
 
-  int count = p.size();
-  int ns = s.size(), np = p.size();
+  int missing = static_cast<int>(m);
 
-  for (int r = 0, l = 0; r < ns; ++r) {
+  for (size_t i = 0; i < m; ++i) {
+    missing -= (balance[s[i] - 'a']-- > 0);
+  }
 
-    // branch prediction
-    if (freq[s[r] - 'a']-- > 0)
-      count--;
+  if (missing == 0)
+    result.push_back(0);
 
-    if (r - l + 1 > np) {
-      if (++freq[s[l] - 'a'] > 0)
-        count++;
+  for (size_t right = m; right < n; ++right) {
+    const int outgoing = s[right - m] - 'a';
+    const int ingoing = s[right] - 'a';
 
-      l++;
-    }
+    missing += (++balance[outgoing] > 0);
+    missing -= (balance[ingoing]-- > 0);
 
-    if (count == 0)
-      result.push_back(l);
+    if (missing == 0)
+      result.push_back(static_cast<int>(right - m + 1));
   }
 
   return result;
 }
 
 int Purgatory::subarraySum(const vector<int> &nums, int k) {
+  const size_t n = nums.size();
+
+  if (n == 0)
+    return 0;
+
   // cache behavior
-  unordered_map<int, int> prefixCount;
-  prefixCount.reserve(nums.size());
+  unordered_map<long long, int> prefixCount;
+  prefixCount.reserve(n + 1);
+  prefixCount.emplace(0LL, 1);
 
-  prefixCount[0] = 1;
-
-  int currentSum = 0;
-  int result = 0;
+  long long prefix = 0;
+  long long total = 0;
 
   for (int num : nums) {
-    currentSum += num;
+    prefix += num;
 
     // branch prediction
-    auto it = prefixCount.find(currentSum - k);
-    if (it != prefixCount.end()) {
-      result += it->second;
+    const auto match = prefixCount.find(prefix - k);
+    if (match != prefixCount.end()) {
+      total += match->second;
     }
 
-    prefixCount[currentSum]++;
+    ++prefixCount[prefix];
   }
 
-  return result;
+  return static_cast<int>(total);
 }
 
 string Purgatory::longestWord(vector<string> &words) {
+  if (words.empty())
+    return {};
+
   sort(words.begin(), words.end());
 
   // cache behavior
   unordered_set<string> valid;
   valid.reserve(words.size());
-  string result = "";
+
+  string prefix;
+  const string *best = nullptr;
 
   for (const string &word : words) {
-    // branch prediction
-    bool canBuild = false;
+    const size_t length = word.size();
 
-    if (word.size() == 1) {
-      canBuild = true;
-    } else {
-      // cache behavior
-      string prefix = word;
-      prefix.pop_back();
-      if (valid.count(prefix)) {
-        canBuild = true;
-      }
+    if (length == 0)
+      continue;
+
+    if (length > 1) {
+      prefix.assign(word.data(), length - 1);
+
+      if (valid.find(prefix) == valid.end())
+        continue;
     }
 
-    if (canBuild) {
-      valid.insert(word);
-      if (word.size() > result.size()) {
-        result = word;
-      }
+    valid.insert(word);
+
+    if (best == nullptr || length > best->size()) {
+      best = &word;
+      ;
+      ;
+      ;
     }
   }
 
-  return result;
+  return best == nullptr ? string{} : *best;
 }
 
 int Purgatory::deleteAndEarn(const vector<int> &nums) {
-  // cache behavior
-  int sum[10001] = {0};
-  int maxVal = 0;
+  if (nums.empty())
+    return 0;
+
+  constexpr int kMaxValue = 10000;
+  int points[kMaxValue] = {};
+  int maxValue = 0;
 
   for (int num : nums) {
-    sum[num] += num;
-    if (num > maxVal)
-      maxVal = num;
+    points[num] += num;
+    maxValue = max(maxValue, num);
   }
 
   int prev2 = 0, prev1 = 0;
 
-  for (int i = 0; i <= maxVal; ++i) {
+  for (int value = 1; value <= maxValue; ++value) {
     // branch prediction
-    int curr = prev1 > (prev2 + sum[i]) ? prev1 : (prev2 + sum[i]);
+    const int take = prev2 + points[value];
+    const int current = max(prev1, take);
 
     prev2 = prev1;
-    prev1 = curr;
+    prev1 = current;
   }
 
   return prev1;
@@ -581,33 +605,38 @@ int Purgatory::deleteAndEarn(const vector<int> &nums) {
 
 // cache behavior
 struct TrieNode {
-  TrieNode *children[26] = {};
+  int children[26];
+
+  TrieNode() { fill(children, children + 26, -1); }
 };
 
 int Purgatory::minimumLengthEncoding(vector<string> &words) {
   sort(words.begin(), words.end(),
        [](const string &a, const string &b) { return a.size() > b.size(); });
 
-  TrieNode *root = new TrieNode();
+  vector<TrieNode> trie(1);
   int totalLength = 0;
 
   for (const string &word : words) {
     // register vs memory
-    TrieNode *node = root;
+    int node = 0;
     bool isNew = false;
 
     // cpu pipeline
-    for (int i = word.size() - 1; i >= 0; --i) {
+    for (int i = word.size(); i > 0; --i) {
       // register vs memory
-      int idx = word[i] - 'a';
+      int idx = word[i - 1] - 'a';
+      int next = trie[node].children[idx];
 
       // branch prediction
-      if (!node->children[idx]) {
-        node->children[idx] = new TrieNode();
+      if (next == -1) {
+        next = static_cast<int>(trie.size());
+        trie[node].children[idx] = next;
+        trie.emplace_back();
         isNew = true;
       }
 
-      node = node->children[idx];
+      node = next;
     }
 
     if (isNew)
@@ -618,20 +647,31 @@ int Purgatory::minimumLengthEncoding(vector<string> &words) {
 }
 
 vector<string> Purgatory::wordSubsets(const vector<string> &words1,
-                                      const vector<string> &word2) {
+                                      const vector<string> &words2) {
   // cache behavior
   int maxFreq[26] = {0};
 
-  for (const string &b : word2) {
+  for (const string &b : words2) {
     int freq[26] = {0};
 
-    for (char c : b)
-      freq[c - 'a']++;
+    for (char c : b) {
+      const int idx = c - 'a';
+      const int count = ++freq[idx];
 
-    for (int i = 0; i < 26; ++i)
-      // branch prediction
-      if (freq[i] > maxFreq[i])
-        maxFreq[i] = freq[i];
+      if (count > maxFreq[idx])
+        maxFreq[idx] = count;
+    }
+  }
+
+  int requireIdx[26];
+  int requireCount = 0;
+  int minLength = 0;
+
+  for (int i = 0; i < 26; ++i) {
+    if (maxFreq[i] != 0) {
+      requireIdx[requireCount++] = i;
+      minLength += static_cast<int>(maxFreq[i]);
+    }
   }
 
   // cache behavior
@@ -639,16 +679,22 @@ vector<string> Purgatory::wordSubsets(const vector<string> &words1,
   result.reserve(words1.size());
 
   for (const string &a : words1) {
+    if (a.size() < minLength) {
+      continue;
+    }
+
     // cache behavior
     int freq[26] = {0};
 
     for (char c : a)
-      freq[c - 'a']++;
+      ++freq[c - 'a'];
 
     bool isValid = true;
 
-    for (int i = 0; i < 26; ++i) {
-      if (freq[i] < maxFreq[i]) {
+    for (int i = 0; i < requireCount; ++i) {
+      const int idx = requireIdx[i];
+
+      if (freq[idx] < maxFreq[idx]) {
         isValid = false;
         break;
       }
@@ -661,41 +707,46 @@ vector<string> Purgatory::wordSubsets(const vector<string> &words1,
 }
 
 vector<int> Purgatory::findErrorNums(const vector<int> &nums) {
-  int n = nums.size();
-  vector<int> freq(n + 1, 0);
+  int n = static_cast<int>(nums.size());
+
+  if (n == 0)
+    return {};
+
+  vector<uint8_t> freq(n + 1, 0);
+
+  int duplicate = 0;
+  int missing = 0;
 
   for (const int value : nums) {
-    ++freq[value];
+    if (freq[value])
+      duplicate = value;
+    else
+      freq[value] = 1;
   }
 
-  // cache behavior
-  vector<int> result(2);
-  for (int i = 1; i <= n; ++i) {
-    if (freq[i] == 2)
-      result[0] = i;
-    if (freq[i] == 0)
-      result[1] = i;
+  for (int value = 1; value <= n; ++value) {
+    if (!freq[value]) {
+      missing = value;
+      break;
+    }
   }
 
-  return result;
+  return {duplicate, missing};
 }
 
 int Purgatory::longestPalindrome(string s) {
   // cache behavior
-  int freq[128] = {0};
-  for (const char c : s) {
-    freq[c]++;
+  uint8_t odd[256] = {};
+
+  int pairLength = 0;
+
+  for (unsigned char c : s) {
+    pairLength += 2 * odd[c];
+
+    odd[c] ^= 1U;
   }
 
-  int result = 0;
-  for (int i = 0; i < 128; i++) {
-    result += (freq[i] >> 1) << 1;
-  }
-
-  if (result < s.size())
-    ++result;
-
-  return result;
+  return pairLength + (pairLength < static_cast<int>(s.size()));
 }
 
 int Purgatory::findMaxLength(const vector<int> &nums) {
