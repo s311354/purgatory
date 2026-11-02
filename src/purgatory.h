@@ -198,7 +198,7 @@ public:
 
   bool checkSubarraySum(const vector<int> &nums, int k);
 
-  vector<vector<string>> findDuplicate(vector<string> &paths);
+  vector<vector<string>> findDuplicate(const vector<string> &paths);
 
   vector<int> findDisappearedNumber(vector<int> &nums);
 

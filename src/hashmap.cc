@@ -707,7 +707,7 @@ vector<string> Purgatory::wordSubsets(const vector<string> &words1,
 }
 
 vector<int> Purgatory::findErrorNums(const vector<int> &nums) {
-  int n = static_cast<int>(nums.size());
+  const int n = static_cast<int>(nums.size());
 
   if (n == 0)
     return {};
@@ -750,37 +750,58 @@ int Purgatory::longestPalindrome(string s) {
 }
 
 int Purgatory::findMaxLength(const vector<int> &nums) {
-  int n = nums.size();
-  // cache behavior
-  vector<int> findIndex((n << 1) + 1, -2);
+  const int n = static_cast<int>(nums.size());
 
-  int prefixSum = 0;
+  if (n < 2)
+    return 0;
+
+  int prefix = 0;
+  int maxPrefix = 0;
+  int minPrefix = 0;
+
+  for (int value : nums) {
+    prefix += value == 1 ? 1 : -1;
+
+    maxPrefix = max(maxPrefix, prefix);
+    minPrefix = min(minPrefix, prefix);
+  }
+
+  const size_t tableSize = static_cast<size_t>(maxPrefix - minPrefix + 1);
+
+  // cache behavior
+  vector<int> firstIndex(tableSize, -2);
+  firstIndex[static_cast<size_t>(-minPrefix)] = -1;
+
+  prefix = 0;
   int result = 0;
 
-  int offset = n;
-  findIndex[offset] = -1;
-
   for (int i = 0; i < n; ++i) {
-    prefixSum += (nums[i] == 1 ? 1 : -1);
+    prefix += (nums[i] == 1 ? 1 : -1);
 
-    int idx = prefixSum + offset;
+    const size_t idx = static_cast<size_t>(prefix - minPrefix);
+    const int first = firstIndex[idx];
 
-    if (findIndex[idx] != -2) {
-      result = max(result, i - findIndex[idx]);
+    if (first != -2) {
+      result = max(result, i - first);
     } else {
-      findIndex[idx] = i;
+      firstIndex[idx] = i;
     }
   }
+
   return result;
 }
 
 vector<int> Purgatory::fairCandySwap(const vector<int> &aliceSizes,
                                      const vector<int> &bobSizes) {
-  int sumA = 0, sumB = 0;
+
+  if (aliceSizes.empty() || bobSizes.empty())
+    return {};
+
+  int64_t sumA = 0, sumB = 0;
 
   unordered_set<int> set;
   // cache behavior
-  set.reserve(bobSizes.size() << 1);
+  set.reserve(bobSizes.size());
 
   for (const int a : aliceSizes)
     sumA += a;
@@ -789,11 +810,17 @@ vector<int> Purgatory::fairCandySwap(const vector<int> &aliceSizes,
     set.insert(b);
   }
 
-  int diff = (sumA - sumB) >> 1;
+  const int64_t diff = (sumA - sumB);
+  if (diff % 2 != 0)
+    return {};
+
+  const int64_t halfDiff = diff >> 1;
 
   for (const int a : aliceSizes) {
+    const int64_t target = static_cast<int64_t>(a) - halfDiff;
+
     // register vs memory
-    int b = a - diff;
+    const int b = static_cast<int>(target);
 
     // cache behavior
     if (set.find(b) != set.end())
@@ -804,66 +831,85 @@ vector<int> Purgatory::fairCandySwap(const vector<int> &aliceSizes,
 }
 
 bool Purgatory::checkSubarraySum(const vector<int> &nums, int k) {
-  int n = nums.size();
+  const int n = static_cast<int>(nums.size());
 
   if (n < 2)
     return false;
 
-  unordered_map<int, int> mp;
+  unordered_map<int64_t, int> mp;
   // cache behavior
-  mp.reserve(n);
-  mp[0] = -1;
+  mp.reserve(nums.size() + 1);
+  mp.emplace(0, -1);
 
-  int sum = 0;
+  const int64_t mod = k < 0 ? -static_cast<int64_t>(k) : k;
+
+  if (mod == 1)
+    return true;
+
+  int64_t sum = 0;
   for (int i = 0; i < n; ++i) {
     sum += nums[i];
 
-    int mod = (k == 0) ? sum : sum % k;
+    if (mod != 0) {
+      sum %= mod;
+
+      if (sum < 0)
+        sum += mod;
+    }
 
     // cahce behavior
-    auto it = mp.find(mod);
+    const auto it = mp.find(sum);
     if (it != mp.end()) {
       if (i - it->second >= 2)
         return true;
     } else {
-      mp[mod] = i;
+      mp.emplace(sum, i);
     }
   }
 
   return false;
 }
 
-vector<vector<string>> Purgatory::findDuplicate(vector<string> &paths) {
+vector<vector<string>> Purgatory::findDuplicate(const vector<string> &paths) {
   unordered_map<string, vector<string>> buckets;
   // cache behavior
-  buckets.reserve(paths.size() << 2);
+  buckets.reserve(paths.size());
 
-  for (string &path : paths) {
-    // cpu pipeline
-    int i = 0, n = path.size();
+  for (const string &path : paths) {
+    const size_t dirEnd = path.find(' ');
 
-    while (i < n && path[i] != ' ')
-      ++i;
-    string dir = path.substr(0, i);
+    if (dirEnd == string::npos)
+      continue;
 
-    ++i;
-    while (i < n) {
-      int start = i;
-      while (i < n && path[i] != '(')
-        ++i;
-      string file = path.substr(start, i - start);
+    const string directory = path.substr(0, dirEnd);
 
-      ++i;
-      int contentStart = i;
-      while (i < n && path[i] != ')')
-        ++i;
-      string content = path.substr(contentStart, i - contentStart);
+    size_t pos = dirEnd + 1;
 
-      ++i;
-      if (i < n && path[i] == ' ')
-        ++i;
+    while (pos < path.size()) {
+      const size_t open = path.find('(', pos);
 
-      buckets[content].push_back({dir + '/' + file});
+      if (open == string::npos)
+        break;
+
+      const size_t close = path.find(')', open + 1);
+
+      if (close == string::npos)
+        break;
+
+      const string content = path.substr(open + 1, close - open - 1);
+
+      string fullPath;
+      fullPath.reserve(directory.size() + 1 + open - pos);
+
+      fullPath.append(directory);
+      fullPath.push_back('/');
+      fullPath.append(path, pos, open - pos);
+
+      buckets[content].push_back(std::move(fullPath));
+
+      pos = close + 1;
+      if (pos < path.size() && path[pos] == ' ')
+        ++pos;
     }
   }
 
