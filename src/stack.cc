@@ -7,15 +7,24 @@ namespace purgatory {
  * Last In First Out T: O(n), S: O(n)
  */
 bool Purgatory::isValid(string s) {
-  // cache behavior
-  vector<char> stack;
-  stack.reserve(s.size());
-  int top = 0;
+  const size_t n = s.size();
 
-  for (const char c : s) {
-    char expected = 0;
+  if (n & 1U)
+    return false;
+
+  size_t top = 0;
+
+  for (size_t i = 0; i < n; ++i) {
+    const char c = s[i];
+    char expected;
 
     switch (c) {
+    case '(':
+    case '[':
+    case '{':
+      s[top++] = c;
+      continue;
+	    
     case ')':
       expected = '(';
       break;
@@ -25,17 +34,15 @@ bool Purgatory::isValid(string s) {
     case '}':
       expected = '{';
       break;
+
     default:
-      stack[top++] = c;
-      continue;
+      return false;
     }
 
-    if (top == 0 || stack[top - 1] != expected)
+    if (top == 0 || s[--top] != expected)
       return false;
-    --top;
   }
 
-  // cpu pipelie
   return top == 0;
 }
 
@@ -45,58 +52,45 @@ bool Purgatory::isValid(string s) {
  * applying rules for ".", "..", and normal names. T: O(n), S: O(n)
  */
 string Purgatory::simplifyPath(string path) {
-  struct Slice {
-    int start;
-    int len;
-  };
 
-  const int n = path.size();
+  const size_t n = path.size();
+  size_t read = 0;
+  size_t write = 0;
 
-  vector<Slice> dirs;
-  dirs.reserve(n / 2 + 1);
-
-  int i = 0;
   // cpu pipeline
-  while (i < n) {
-    while (i < n && path[i] == '/')
-      ++i;
+  while (read < n) {
+    while (read < n && path[read] == '/')
+      ++read;
+    const size_t start = read;
 
-    const int start = i;
+    while (read < n && path[read] != '/')
+      ++read;
+    const size_t len = read - start;
 
-    while (i < n && path[i] != '/')
-      ++i;
-
-    const int len = i - start;
-
-    if (len == 0)
-      continue;
-
-    if (len == 1 && path[start] == '.')
+    if (len == 0 || (len == 1 && path[start] == '.'))
       continue;
 
     // branch prediction
     if (len == 2 && path[start] == '.' && path[start + 1] == '.') {
-      if (!dirs.empty())
-        dirs.pop_back();
+      while (write > 0 && path[write - 1] != '/')
+        --write;
+
+      if (write > 0)
+	--write;
 
       continue;
     }
 
-    dirs.push_back({start, len});
+    path[write++] = '/';
+    memmove(&path[write], &path[start], len);
+    write += len;
   }
 
-  if (dirs.empty())
+  if (write == 0)
     return "/";
 
-  string result;
-  result.reserve(path.size());
-
-  for (const Slice &dir : dirs) {
-    result.push_back('/');
-    result.append(path, dir.start, dir.len);
-  }
-
-  return result;
+  path.resize(write);
+  return path;
 }
 
 /*
@@ -106,56 +100,50 @@ string Purgatory::simplifyPath(string path) {
 int Purgatory::evalRPN(const vector<string> &tokens) {
   // cache behavior
   vector<int> st;
-  st.reserve(tokens.size());
+  st.reserve(tokens.size()/2 + 1);
 
   for (const string &tok : tokens) {
     // branch prediction
     if (tok.size() == 1) {
-      const char c = tok[0];
+      const char op = tok[0];
 
-      if (c == '+' || c == '-' || c == '*' || c == '/') {
-        const int b = st.back();
+      if (op == '+' || op == '-' || op == '*' || op == '/') {
+        const int rhs = st.back();
         st.pop_back();
-        const int a = st.back();
-        st.pop_back();
+        int &lhs = st.back();
 
-        int value;
-
-        switch (c) {
+        switch (op) {
         case '+':
-          value = a + b;
+          lhs += rhs;
           break;
         case '-':
-          value = a - b;
+          lhs -= rhs;
           break;
         case '*':
-          value = a * b;
+          lhs *= rhs;
           break;
         default:
-          value = a / b;
+          lhs /= rhs;
           break;
         }
 
-        st.push_back(value);
         continue;
       }
     }
 
-    int sign = 1;
-    int index = 0;
+    const char *p = tok.data();
+    const char *end = p + tok.size();
+
+    const bool negative = (*p == '-');
+    p += negative;
+
     int value = 0;
 
-    if (tok[0] == '-') {
-      sign = -1;
-      index = 1;
+    while (p != end) {
+        value = value * 10 - (*p++ - '0');
     }
 
-    const int length = tok.size();
-    for (; index < length; ++index) {
-      value = value * 10 + (tok[index] - '0');
-    }
-
-    st.push_back(sign * value);
+    st.push_back(negative ? value : -value);
   }
 
   return st.back();
