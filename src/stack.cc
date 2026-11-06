@@ -24,7 +24,7 @@ bool Purgatory::isValid(string s) {
     case '{':
       s[top++] = c;
       continue;
-	    
+
     case ')':
       expected = '(';
       break;
@@ -76,7 +76,7 @@ string Purgatory::simplifyPath(string path) {
         --write;
 
       if (write > 0)
-	--write;
+        --write;
 
       continue;
     }
@@ -100,7 +100,7 @@ string Purgatory::simplifyPath(string path) {
 int Purgatory::evalRPN(const vector<string> &tokens) {
   // cache behavior
   vector<int> st;
-  st.reserve(tokens.size()/2 + 1);
+  st.reserve(tokens.size() / 2 + 1);
 
   for (const string &tok : tokens) {
     // branch prediction
@@ -140,7 +140,7 @@ int Purgatory::evalRPN(const vector<string> &tokens) {
     int value = 0;
 
     while (p != end) {
-        value = value * 10 - (*p++ - '0');
+      value = value * 10 - (*p++ - '0');
     }
 
     st.push_back(negative ? value : -value);
