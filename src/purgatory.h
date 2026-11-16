@@ -417,7 +417,7 @@ public:
 
   int longestValidParentheses(string s);
 
-  bool backspaceCompare(string s, string t);
+  bool backspaceCompare(string &s, string &t);
 
   int findUnsortedSubarray(const vector<int> &nums);
 

@@ -206,20 +206,23 @@ vector<int> Purgatory::nextGreaterElement(const vector<int> &nums1,
                                           const vector<int> &nums2) {
   constexpr int MAX_VALUE = 10000;
   // cache behavior
-  vector<int> next(MAX_VALUE + 1, -1);
-  vector<int> st;
+  vector<int16_t> next(MAX_VALUE + 1, -1);
+  vector<int16_t> st;
   st.reserve(nums2.size());
 
   for (const int x : nums2) {
     // register vs memory
-    while (!st.empty() && x > st.back()) {
+    while (!st.empty()) {
       const int smaller = st.back();
-      st.pop_back();
 
-      next[smaller] = x;
+      if (smaller >= x)
+        break;
+
+      next[smaller] = static_cast<uint16_t>(x);
+      st.pop_back();
     }
 
-    st.push_back(x);
+    st.push_back(static_cast<uint16_t>(x));
   }
 
   vector<int> result;
@@ -238,47 +241,46 @@ vector<int> Purgatory::nextGreaterElement(const vector<int> &nums1,
  * lexicographical result. T: O(n), S: O(1)
  */
 string Purgatory::removeDuplicateLetters(string s) {
-  // cache behavior
-  int last[26];
-  for (int i = 0; i < 26; ++i)
-    last[i] = -1;
+  size_t n = s.size();
 
-  const int n = s.size();
-  for (int i = 0; i < n; ++i)
+  // cache behavior
+  size_t last[26] = {};
+
+  for (size_t i = 0; i < n; ++i)
     last[s[i] - 'a'] = i;
 
-  // cache behavior
-  bool inStack[26] = {};
-  string st;
-  st.reserve(26);
+  uint32_t used = 0;
+  size_t write = 0;
 
-  for (int i = 0; i < n; ++i) {
-    const char c = s[i];
-    const int index = c - 'a';
+  for (size_t read = 0; read < n; ++read) {
+    const char c = s[read];
+    const unsigned int index = c - 'a';
+    const uint32_t bit = 1U << index;
 
-    if (inStack[index])
+    if (used & bit)
       continue;
 
     // branch prediction
-    while (!st.empty()) {
-      const char top = st.back();
+    while (write != 0) {
+      const char top = s[write - 1];
 
       if (top <= c)
         break;
 
-      const int topIndex = top - 'a';
-      if (last[topIndex] <= i)
+      const unsigned int topIndex = top - 'a';
+      if (last[topIndex] <= read)
         break;
 
-      inStack[topIndex] = false;
-      st.pop_back();
+      used &= ~(1U << topIndex);
+      --write;
     }
 
-    st.push_back(c);
-    inStack[index] = true;
+    s[write++] = c;
+    used |= bit;
   }
 
-  return st;
+  s.resize(write);
+  return s;
 }
 
 /*
@@ -286,26 +288,32 @@ string Purgatory::removeDuplicateLetters(string s) {
  * into terms. This handles operator precedence naturally. T: O(n), S: O(n)
  */
 int Purgatory::calculateII(const string &s) {
-  int n = s.size();
-
   const char *p = s.data();
-  const char *end = p + s.size();
+  const char *const end = p + s.size();
 
   long long result = 0;
   long long last = 0;
   char op = '+';
 
-  while (p < end) {
+  while (p != end) {
+    const char c = *p;
 
-    while (p < end && *p == ' ')
+    if (c == ' ') {
       ++p;
+      continue;
+    }
+
+    if (static_cast<unsigned>(c - '0') >= 10U) {
+      op = c;
+      ++p;
+      continue;
+    }
 
     long long number = 0;
 
-    while (p < end && *p >= '0' && *p <= '9') {
-      number = number * 10 + (*p - '0');
-      ++p;
-    }
+    do {
+      number = number * 10 + (*p++ - '0');
+    } while (p != end && static_cast<unsigned>(*p - '0') < 10U);
 
     // branch prediction
     switch (op) {
@@ -324,12 +332,6 @@ int Purgatory::calculateII(const string &s) {
       last = last / number;
       break;
     }
-
-    while (p < end && *p == ' ')
-      ++p;
-
-    if (p < end)
-      op = *p++;
   }
 
   return static_cast<int>(result + last);
@@ -343,95 +345,81 @@ int Purgatory::longestValidParentheses(string s) {
   // register vs memory
   const int n = s.size();
   int maxLen = 0;
-  int left = 0, right = 0;
 
+  int balance = 0;
+  int start = 0;
   for (int i = 0; i < n; ++i) {
     // register vs memory
-    const char c = s[i];
-    // branch prediction
-    left += (c == '(');
-    right += (c == ')');
+    balance += (s[i] == '(') ? 1 : -1;
 
-    if (left == right) {
-      // function call
-      const int len = right << 1;
-      maxLen = maxLen > len ? maxLen : len;
-    } else if (right > left) {
-      left = right = 0;
+    if (balance < 0) {
+      balance = 0;
+      start = i + 1;
+    } else if (balance == 0) {
+      const int len = i - start + 1;
+      if (len > maxLen)
+        maxLen = len;
     }
   }
 
-  left = right = 0;
+  balance = 0;
+  int end = n;
   for (int i = n - 1; i >= 0; --i) {
-    // register vs memory
-    const char c = s[i];
-    // branch prediction
-    left += (c == '(');
-    right += (c == ')');
+    balance += (s[i] == ')') ? 1 : -1;
 
-    if (left == right) {
-      // function call
-      const int len = left << 1;
-      maxLen = maxLen > len ? maxLen : len;
-    } else if (left > right) {
-      left = right = 0;
+    if (balance < 0) {
+      balance = 0;
+      end = i;
+    } else if (balance == 0) {
+      const int len = end - i;
+      if (len > maxLen)
+        maxLen = len;
     }
   }
 
   return maxLen;
 }
 
-bool Purgatory::backspaceCompare(string s, string t) {
-  int i = s.size() - 1, j = t.size() - 1;
-  int skipS = 0, skipT = 0;
+inline static int nextVisible(const char *&cursor, const char *begin) {
+  size_t skip = 0;
 
-  while (i >= 0 || j >= 0) {
-    while (i >= 0) {
-      // register vs memory
-      const char c = s[i];
-      // branch prediction
-      if (c == '#') {
-        ++skipS;
-        --i;
-      } else if (skipS > 0) {
-        --skipS;
-        --i;
-      } else {
-        break;
-      }
+  while (cursor != begin) {
+    const unsigned char c = static_cast<unsigned char>(*--cursor);
+
+    if (c == '#') {
+      ++skip;
+    } else if (skip != 0) {
+      --skip;
+    } else {
+      return c;
     }
-
-    while (j >= 0) {
-      // register vs memory
-      const char c = t[j];
-      // branch prediction
-      if (c == '#') {
-        ++skipT;
-        --j;
-      } else if (skipT > 0) {
-        --skipT;
-        --j;
-      } else {
-        break;
-      }
-    }
-
-    // branch prediction
-    if (i < 0 || j < 0)
-      return i == j;
-
-    if (s[i] != t[j])
-      return false;
-
-    --i;
-    --j;
   }
 
-  return true;
+  return -1;
+}
+
+bool Purgatory::backspaceCompare(string &s, string &t) {
+  const char *const s_begin = s.data();
+  const char *const t_begin = t.data();
+
+  const char *p = s_begin + s.size();
+  const char *q = t_begin + t.size();
+
+  for (;;) {
+    const int a = nextVisible(p, s_begin);
+    const int b = nextVisible(q, t_begin);
+
+    if (a != b) {
+      return false;
+    }
+
+    if (a == -1)
+      return true;
+  }
 }
 
 int Purgatory::findUnsortedSubarray(const vector<int> &nums) {
-  const int n = nums.size();
+  const int n = static_cast<int>(nums.size());
 
   if (n < 2)
     return 0;
@@ -445,38 +433,55 @@ int Purgatory::findUnsortedSubarray(const vector<int> &nums) {
     const int forward = nums[i];
     const int backward = nums[j];
 
-    curMax = (curMax > forward) ? curMax : forward;
-    curMin = (curMin < backward) ? curMin : backward;
+    const bool leftViolation = backward > curMin;
+    const bool rightViolation = forward < curMax;
 
-    right = (forward < curMax) ? i : right;
-    left = (backward > curMin) ? j : left;
+    left = leftViolation ? j : left;
+    right = rightViolation ? i : right;
+
+    curMax = rightViolation ? curMax : forward;
+    curMin = leftViolation ? curMin : backward;
   }
 
   return (right < 0) ? 0 : right - left + 1;
 }
 
 int Purgatory::carFleet(int target, vector<int> &position, vector<int> &speed) {
-  const int n = position.size();
+  const size_t n = position.size();
+
+  if (n == 0)
+    return 0;
 
   // cache behavior
   vector<pair<int, int>> cars;
+  cars.reserve(n);
 
   for (int i = 0; i < n; ++i) {
-    cars.push_back(make_pair(position[i], speed[i]));
+    cars.emplace_back(position[i], speed[i]);
   }
 
-  sort(cars.begin(), cars.end());
+  sort(cars.begin(), cars.end(),
+       [](const pair<int, int> &a, const pair<int, int> &b) {
+         return a.first < b.first;
+       });
 
   int fleets = 0;
-  double maxTime = -1.0;
+  int64_t maxDis = 0;
+  int64_t maxSpeed = 1;
 
-  for (int i = n - 1; i >= 0; --i) {
-    const double time =
-        static_cast<double>(target - cars[i].first) / cars[i].second;
+  const pair<int, int> *const begin = cars.data();
+  const pair<int, int> *cursor = begin + n;
+
+  while (cursor != begin) {
+    --cursor;
+
+    const int64_t distance = static_cast<int64_t>(target) - cursor->first;
+    const int64_t velocity = cursor->second;
 
     // branch prediction
-    if (time > maxTime) {
-      maxTime = time;
+    if (fleets == 0 || distance * maxSpeed > maxDis * velocity) {
+      maxDis = distance;
+      maxSpeed = velocity;
       ++fleets;
     }
   }
