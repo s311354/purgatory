@@ -500,89 +500,111 @@ int Purgatory::sumSubarrayMins(vector<int> &arr) {
   // cache behavior
   vector<Entry> st;
   st.reserve(arr.size());
+  st.push_back({0, 0});
 
-  long long currentSum = 0;
-  long long result = 0;
+  int currentSum = 0;
+  int64_t result = 0;
 
   for (const int value : arr) {
     int count = 1;
 
-    while (!st.empty() && st.back().value >= value) {
+    while (st.back().value >= value) {
       const Entry top = st.back();
       st.pop_back();
 
       count += top.count;
-
-      currentSum -= static_cast<long long>(top.value) * top.count;
+      currentSum -= top.value * top.count;
     }
 
     st.push_back({value, count});
 
-    currentSum += static_cast<long long>(value) * count;
-
-    currentSum %= MOD;
+    currentSum += value * count;
     result += currentSum;
-    result %= MOD;
   }
 
-  return static_cast<int>(result);
+  return static_cast<int>(result % MOD);
 }
 
 string Purgatory::removeOccurrences(const string &s, const string &part) {
-  const int m = part.size();
+  const size_t n = s.size();
+  const size_t m = part.size();
 
-  if (m == 0)
+  if (m == 0 || m > n)
     return s;
 
+  vector<size_t> lps(m, 0);
+
+  for (size_t i = 1, matched = 0; i < m; ++i) {
+    while (matched != 0 && part[i] != part[matched])
+      matched = lps[matched - 1];
+
+    matched += (part[i] == part[matched]);
+    lps[i] = matched;
+  }
+
   string result;
-  result.reserve(m);
+  result.reserve(n);
 
-  const char lastChar = part[m - 1];
+  vector<size_t> states;
+  states.reserve(n + 1);
+  states.push_back(0);
 
-  for (char c : s) {
-    result.push_back(c);
+  size_t matched = 0;
 
-    const size_t size = result.size();
+  for (const char c : s) {
+    while (matched != 0 && c != part[matched])
+      matched = lps[matched - 1];
 
-    if (size >= m && c == lastChar &&
-        memcmp(&result[size - m], part.data(), m) == 0) {
-      result.resize(size - m);
+    matched += (c == part[matched]);
+
+    if (matched == m) {
+      size_t size = result.size() - (m - 1);
+      result.resize(size);
+      states.resize(size + 1);
+      matched = states.back();
+    } else {
+      result.push_back(c);
+      states.push_back(matched);
     }
   }
 
   return result;
 }
 
-static int removePattern(string &s, char a, char b, int score) {
-  const int n = s.size();
-  // cpu pipeline
-  int write = 0;
-  int total = 0;
+int Purgatory::maximumGain(string s, int x, int y) {
+  const bool abFirst = x >= y;
 
-  for (int read = 0; read < n; ++read) {
-    // register vs memory
-    const char c = s[read];
+  const char first = abFirst ? 'a' : 'b';
+  const char second = abFirst ? 'b' : 'a';
 
-    // branch prediction
-    if (write > 0 && s[write - 1] == a && c == b) {
-      --write;
-      total += score;
+  const int high = abFirst ? x : y;
+  const int low = abFirst ? y : x;
+
+  int firstCount = 0;
+  int secondCount = 0;
+
+  int highPairs = 0;
+  int lowPairs = 0;
+
+  for (const char c : s) {
+    if (c == first) {
+      ++firstCount;
+    } else if (c == second) {
+      const int matched = firstCount != 0;
+
+      firstCount -= matched;
+      secondCount += 1 - matched;
+      highPairs += matched;
     } else {
-      s[write++] = c;
+      lowPairs += min(firstCount, secondCount);
+
+      firstCount = 0;
+      secondCount = 0;
     }
   }
 
-  s.resize(write);
-  return total;
-}
-
-int Purgatory::maximumGain(string s, int x, int y) {
-
-  if (x >= y) {
-    return removePattern(s, 'a', 'b', x) + removePattern(s, 'b', 'a', y);
-  }
-
-  return removePattern(s, 'b', 'a', y) + removePattern(s, 'a', 'b', x);
+  lowPairs += min(firstCount, secondCount);
+  return highPairs * high + lowPairs * low;
 }
 
 int Purgatory::addMinimum(string word) {
