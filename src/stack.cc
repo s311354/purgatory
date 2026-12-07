@@ -608,44 +608,48 @@ int Purgatory::maximumGain(string s, int x, int y) {
 }
 
 int Purgatory::addMinimum(string word) {
-  const int n = word.size();
+  int groups = 0;
+  char prev = 'c';
 
-  if (n == 0)
-    return 0;
-
-  int groups = 1;
-  char prev = word[0];
-
-  for (int i = 1; i < n; ++i) {
-    const char current = word[i];
-
+  for (const char current : word) {
     groups += (current <= prev);
     prev = current;
   }
 
-  return groups * 3 - n;
+  return groups * 3 - static_cast<int>(word.size());
 }
 
 long long Purgatory::calculateScore(string s) {
-  // cache behavior
-  vector<int> stacks[26];
-  long long score = 0;
-  const int n = s.size();
+  const int n = static_cast<int>(s.size());
 
-  for (int i = 0; i < n; ++i) {
-    const int cur = s[i] - 'a';
+  if (n < 2)
+    return 0;
+
+  // cache behavior
+  constexpr int EMPTY = -1;
+  int head[26];
+  fill_n(head, 26, EMPTY);
+
+  unique_ptr<int[]> prev(new int[n]);
+
+  long long score = 0;
+  int i = 0;
+
+  for (const char c : s) {
+    const int cur = c - 'a';
     const int mirror = 25 - cur;
 
     // register vs memory
-    vector<int> &stk = stacks[mirror];
-    if (!stk.empty()) {
-      const int index = stk.back();
-      stk.pop_back();
+    const int index = head[mirror];
+    if (index != EMPTY) {
+      head[mirror] = prev[index];
 
       score += static_cast<long long>(i - index);
     } else {
-      stacks[cur].push_back(i);
+      prev[i] = head[cur];
+      head[cur] = i;
     }
+    ++i;
   }
 
   return score;
@@ -654,94 +658,93 @@ long long Purgatory::calculateScore(string s) {
 int Purgatory::minLengthAfterRemovals(string s) {
   int balance = 0;
 
-  for (char c : s) {
-    // branch prediction
-    balance += (c == 'a') ? 1 : -1;
+  for (const char c : s) {
+    balance += (c == 'a');
   }
 
-  return abs(balance);
+  return abs(balance - (static_cast<int>(s.size()) - balance));
 }
 
 int Purgatory::minLength(string s) {
-  // cache behavior
-  string stackBuffer;
-  stackBuffer.reserve(s.size());
+  size_t top = 0;
 
   // cpu pipelie
-  for (char c : s) {
-    if (!stackBuffer.empty()) {
-      char top = stackBuffer.back();
+  for (const char c : s) {
+    if (top != 0) {
+      const char prev = s[top - 1];
 
       // branch prediction
-      bool removable =
-          ((top == 'A') && (c == 'B')) || ((top == 'C') && (c == 'D'));
-
-      if (removable) {
-        stackBuffer.pop_back();
+      if (((prev == 'A') && (c == 'B')) | ((prev == 'C') && (c == 'D'))) {
+        --top;
         continue;
       }
     }
-
-    stackBuffer.push_back(c);
+    s[top++] = c;
   }
 
-  return static_cast<int>(stackBuffer.size());
+  return static_cast<int>(top);
 }
 
 vector<int> Purgatory::exclusiveTime(int n, const vector<string> &logs) {
   vector<int> result(n, 0);
-  // cache behavior
-  stack<int> st;
+
+  vector<int> st;
+  st.reserve(logs.size() / 2);
   int prevTime = 0;
 
   for (const string &log : logs) {
-    int id = 0, time = 0, i = 0;
+    const char *p = log.c_str();
+    int id = 0, time = 0;
 
     // cpu pipeline
-    while (log[i] != ':')
-      id = id * 10 + (log[i++] - '0');
-    i++;
+    while (*p != ':')
+      id = id * 10 + (*p++ - '0');
+    ++p;
 
-    bool isStart = (log[i] == 's');
-    while (log[i] != ':')
-      i++;
-    i++;
+    const bool isStart = (*p == 's');
+    p += isStart ? 6 : 4;
 
-    while (i < log.size())
-      time = time * 10 + (log[i++] - '0');
+    while (*p != '\0')
+      time = time * 10 + (*p++ - '0');
+
+    const int endOffset = !isStart;
 
     // branch prediction
-    if (isStart) {
-      if (!st.empty()) {
-        result[st.top()] += time - prevTime;
-      }
-
-      st.push(id);
-      prevTime = time;
-    } else {
-      result[st.top()] += time - prevTime + 1;
-      st.pop();
-      prevTime = time + 1;
+    if (!st.empty()) {
+      result[st.back()] += time - prevTime + endOffset;
     }
+
+    if (isStart) {
+      st.push_back(id);
+    } else {
+      st.pop_back();
+    }
+
+    prevTime = time + endOffset;
   }
   return result;
 }
 
 vector<string> Purgatory::buildArray(const vector<int> &target, int n) {
-  // register vs memory
-  int size = target.size();
   // cache behavior
   vector<string> st;
-  st.reserve(n << 1);
-  int index = 0;
 
-  for (int num = 1; num <= n && index < size; ++num) {
-    st.push_back("Push");
+  if (target.empty())
+    return st;
 
-    if (num == target[index])
-      ++index;
-    else
-      st.push_back("Pop");
+  const size_t last = target.back();
+  st.reserve(last + (last - target.size()));
+
+  int prev = 0;
+
+  for (const int goal : target) {
+    for (int gap = goal - prev - 1; gap > 0; --gap) {
+      st.emplace_back("Push");
+      st.emplace_back("Pop");
+    }
+
+    st.emplace_back("Push");
+    prev = goal;
   }
 
   return st;
