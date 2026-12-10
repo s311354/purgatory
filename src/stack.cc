@@ -751,54 +751,54 @@ vector<string> Purgatory::buildArray(const vector<int> &target, int n) {
 }
 
 long long Purgatory::subArrayRanges(const vector<int> &nums) {
-  int n = nums.size();
-  long long maxSum = 0, minSum = 0;
+  struct Entry {
+    int value;
+    int count;
+  };
 
-  // cache behavior
-  stack<int> st;
+  const int n = nums.size();
 
-  for (int i = 0; i <= n; ++i) {
-    // register vs memory
-    int current = (i == n) ? INT_MAX : nums[i];
+  if (n == 0)
+    return 0;
 
-    while (!st.empty() && current > nums[st.top()]) {
-      int mid = st.top();
-      st.pop();
+  unique_ptr<Entry[]> st(new Entry[2 * n]);
 
-      int left = st.empty() ? -1 : st.top();
+  Entry *const maxBase = st.get();
+  Entry *const minBase = maxBase + n;
 
-      // register vs memory
-      long long leftCount = mid - left;
-      long long rightCount = i - mid;
+  Entry *maxTop = maxBase;
+  Entry *minTop = minBase;
 
-      maxSum += 1LL * nums[mid] * leftCount * rightCount;
+  long long maxSum = 0, minSum = 0, result = 0;
+
+  for (const int x : nums) {
+    int maxCount = 1, minCount = 1;
+
+    maxSum += x;
+    minSum += x;
+
+    while (maxTop != maxBase && maxTop[-1].value <= x) {
+      const Entry e = *--maxTop;
+
+      maxCount += e.count;
+      maxSum += (1LL * x - e.value) * e.count;
     }
 
-    st.push(i);
-  }
+    *maxTop++ = Entry{x, maxCount};
 
-  while (!st.empty())
-    st.pop();
+    while (minTop != minBase && minTop[-1].value >= x) {
+      const Entry e = *--minTop;
 
-  for (int i = 0; i <= n; ++i) {
-    int current = (i == n) ? INT_MIN : nums[i];
-
-    while (!st.empty() && current < nums[st.top()]) {
-      int mid = st.top();
-      st.pop();
-
-      int left = st.empty() ? -1 : st.top();
-
-      long long leftCount = mid - left;
-      long long rightCount = i - mid;
-
-      minSum += 1LL * nums[mid] * leftCount * rightCount;
+      minCount += e.count;
+      minSum += (1LL * x - e.value) * e.count;
     }
 
-    st.push(i);
+    *minTop++ = Entry{x, minCount};
+
+    result += maxSum - minSum;
   }
 
-  return maxSum - minSum;
+  return result;
 }
 
 string Purgatory::makeGood(string s) {
