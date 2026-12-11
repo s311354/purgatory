@@ -867,7 +867,7 @@ bool Purgatory::find132pattern(const vector<int> &nums) {
 
   int *top = st.get();
   *top = INT_MAX;
-  
+
   int second = INT_MIN;
 
   const int *const begin = nums.data();
