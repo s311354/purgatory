@@ -802,46 +802,26 @@ long long Purgatory::subArrayRanges(const vector<int> &nums) {
 }
 
 string Purgatory::makeGood(string s) {
-  // cache behavior
-  string result;
-  result.reserve(s.size());
+  size_t top = 0;
 
   for (const char c : s) {
-    if (!result.empty()) {
-      const int diff = result.back() - c;
+    const bool cancel = top != 0 && (s[top - 1] ^ c) == 0x20;
 
-      // branch prediction
-      if (diff == 32 || diff == -32) {
-        result.pop_back();
-        continue;
-      }
-    }
+    s[top] = c;
 
-    result.push_back(c);
+    top = cancel ? top - 1 : top + 1;
   }
 
-  return result;
+  s.resize(top);
+
+  return s;
 }
 
 string Purgatory::reversePrefix(string word, char ch) {
-  int targetIndex = -1;
+  const auto pos = word.find(ch);
 
-  for (int i = 0; i < word.size(); ++i) {
-    // branch prediction
-    if (word[i] == ch) {
-      targetIndex = i;
-      break;
-    }
-  }
-
-  if (targetIndex == -1)
-    return word;
-
-  // cpu pipelie
-  for (int l = 0, r = targetIndex; l < r; ++l, --r) {
-    char temp = word[l];
-    word[l] = word[r];
-    word[r] = temp;
+  if (pos != string::npos) {
+    reverse(word.begin(), word.begin() + pos + 1);
   }
 
   return word;
@@ -851,81 +831,62 @@ bool Purgatory::checkValidString(string s) {
   int low = 0, high = 0;
 
   for (const char c : s) {
-    // branch prediction
-    switch (c) {
-    case '(':
-      ++low;
-      ++high;
-      break;
-    case ')':
-      --low;
-      --high;
-      break;
-    default:
-      --low;
-      ++high;
-    }
+    low += (c == '(') ? 1 : -1;
+    high += (c == ')') ? -1 : 1;
 
     if (high < 0)
       return false;
-    if (low < 0)
-      low = 0;
+
+    low = (low < 0) ? 0 : low;
   }
 
   return low == 0;
 }
 
 string Purgatory::removeDuplicates(string s) {
-  // cache behavior
-  string stack;
-  stack.reserve(s.size());
+  size_t top = 0;
 
   for (const char c : s) {
+    const bool cancel = top && s[top - 1] == c;
 
-    if (!stack.empty()) {
-      const char letter = stack.back();
-      // branch prediction
-      if (letter == c) {
-        stack.pop_back();
-        continue;
-      }
-    }
-
-    stack.push_back(c);
+    s[top] = c;
+    top = cancel ? top - 1 : top + 1;
   }
 
-  return stack;
+  s.resize(top);
+  return s;
 }
 
 bool Purgatory::find132pattern(const vector<int> &nums) {
-  int n = nums.size();
+  const size_t n = nums.size();
+
   if (n < 3)
     return false;
 
-  // cache behavior
-  vector<int> st;
-  st.reserve(n);
+  unique_ptr<int[]> st(new int[n + 1]);
+
+  int *top = st.get();
+  *top = INT_MAX;
+  
   int second = INT_MIN;
 
-  for (int i = n - 1; i >= 0; --i) {
-    // register vs memory
-    int cur = nums[i];
+  const int *const begin = nums.data();
+  const int *p = begin + n;
+
+  while (p != begin) {
+    const int cur = *--p;
 
     if (cur < second)
       return true;
 
-    while (!st.empty()) {
-      int top = st.back();
+    int value = *top;
 
-      // branch prediction
-      if (top >= cur)
-        break;
-
-      second = top;
-      st.pop_back();
+    while (value < cur) {
+      second = value;
+      value = *--top;
     }
 
-    st.push_back(cur);
+    *++top = cur;
   }
 
   return false;
