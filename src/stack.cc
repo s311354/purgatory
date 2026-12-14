@@ -893,34 +893,52 @@ bool Purgatory::find132pattern(const vector<int> &nums) {
 }
 
 int Purgatory::maxWidthRamp(const vector<int> &nums) {
-  const int n = nums.size();
+  const int n = static_cast<int>(nums.size());
+
   if (n < 2)
     return 0;
 
   // cache behavior
-  vector<int> st;
-  st.reserve(n);
+  struct Entry {
+    int index;
+    int value;
+  };
 
-  for (int i = 0; i < n; ++i) {
-    if (st.empty() || nums[i] < nums[st.back()]) {
-      st.push_back(i);
+  unique_ptr<Entry[]> st(new Entry[n]);
+
+  Entry *const base = st.get();
+  Entry *top = base;
+
+  int minimum = nums[0];
+  *top++ = Entry{0, minimum};
+
+  for (int i = 1; i < n; ++i) {
+    const int value = nums[i];
+
+    if (value < minimum) {
+      minimum = value;
+      *top++ = Entry{i, value};
     }
   }
 
   int result = 0;
 
-  for (int j = n - 1; j >= 0; --j) {
+  for (int j = n - 1; j > result && top != base; --j) {
     // register vs memory
-    int val = nums[j];
-    while (!st.empty()) {
-      int i = st.back();
+    const int val = nums[j];
+
+    while (top != base) {
+      const Entry e = top[-1];
 
       // branch prediction
-      if (val < nums[i])
+      if (val < e.value)
         break;
 
-      result = max(result, j - i);
-      st.pop_back();
+      --top;
+
+      const int width = j - e.index;
+
+      result = (width > result) ? width : result;
     }
   }
 
@@ -928,81 +946,92 @@ int Purgatory::maxWidthRamp(const vector<int> &nums) {
 }
 
 string Purgatory::clearDigits(string s) {
-  // cache behavior
-  vector<char> st;
-  st.reserve(s.size());
+  size_t top = 0;
 
   for (const char c : s) {
-    // branch prediction
-    if (c >= '0' && c <= '9') {
-      if (!st.empty())
-        st.pop_back();
-    } else {
-      st.push_back(c);
-    }
+    const bool digit = static_cast<unsigned>(c - '0') <= 9;
+    s[top] = c;
+
+    top = digit ? top - (top != 0) : top + 1;
   }
 
-  return string(st.begin(), st.end());
+  s.resize(top);
+  return s;
 }
 
 bool Purgatory::validateStackSequences(const vector<int> &pushed,
                                        const vector<int> &popped) {
-  // cache behavior
-  vector<int> stack;
-  stack.reserve(pushed.size());
-  int index = 0;
+  const size_t n = pushed.size();
 
-  for (const int val : pushed) {
-    stack.push_back(val);
-    while (!stack.empty() && stack.back() == popped[index]) {
-      stack.pop_back();
-      ++index;
-    }
+  if (n != popped.size()) {
+    return false;
   }
 
-  return stack.empty();
-}
+  if (n == 0)
+    return true;
 
-string Purgatory::minRemoveToMakeValid(string s) {
-  int open = 0;
-  // cache behavior
-  string temp;
-  temp.reserve(s.size());
+  unique_ptr<int[]> st(new int[n]);
 
-  for (const char c : s) {
-    if (c != '(' && c != ')') {
-      temp.push_back(c);
-    } else {
-      if (c == '(') {
-        ++open;
-        temp.push_back(c);
-      } else {
-        // branch prediction
-        if (open == 0)
-          continue;
+  int *const base = st.get();
+  int *top = base;
 
-        temp.push_back(c);
-        --open;
-      }
-    }
-  }
+  const int *p = pushed.data();
+  const int *const end = p + n;
+  const int *next = popped.data();
 
-  string result;
-  result.reserve(temp.size());
+  while (p != end) {
+    const int value = *p++;
 
-  for (int i = temp.size() - 1; i >= 0; --i) {
-    // branch prediction
-    if (temp[i] == '(' && open > 0) {
-      --open;
+    if (value != *next) {
+      *top++ = value;
       continue;
     }
 
-    result.push_back(temp[i]);
+    ++next;
+
+    while (top != base && top[-1] == *next) {
+      --top;
+      ++next;
+    }
   }
 
-  reverse(result.begin(), result.end());
+  return top == base;
+}
 
-  return result;
+string Purgatory::minRemoveToMakeValid(string s) {
+  size_t top = 0;
+  int open = 0, matched = 0;
+
+  for (const char c : s) {
+    if (c == '(') {
+      ++open;
+    } else if (c == ')') {
+      if (open == 0)
+        continue;
+
+      --open;
+      ++matched;
+    }
+
+    s[top++] = c;
+  }
+
+  size_t out = 0;
+
+  for (size_t i = 0; i < top; ++i) {
+    const char c = s[i];
+
+    if (c == '(') {
+      if (matched == 0)
+        continue;
+
+      --matched;
+    }
+    s[out++] = c;
+  }
+
+  s.resize(out);
+  return s;
 }
 
 int Purgatory::totalSteps(const vector<int> &nums) {
