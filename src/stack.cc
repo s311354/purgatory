@@ -1035,23 +1035,34 @@ string Purgatory::minRemoveToMakeValid(string s) {
 }
 
 int Purgatory::totalSteps(const vector<int> &nums) {
-  // cache behavior
-  vector<pair<int, int>> st;
+  struct Entry {
+    int value;
+    int steps;
+  };
+
+  vector<Entry> st;
+  st.reserve(nums.size());
+
   int result = 0;
 
   for (const int num : nums) {
-    int step = 0;
+    int steps = 0;
 
-    while (!st.empty() && num >= st.back().first) {
-      step = max(step, st.back().second);
+    while (!st.empty()) {
+      const Entry &top = st.back();
+
+      if (num < top.value)
+        break;
+
+      steps = max(steps, top.steps);
       st.pop_back();
     }
 
     // branch prediction
-    step = st.empty() ? 0 : step + 1;
+    steps = st.empty() ? 0 : steps + 1;
 
-    result = max(result, step);
-    st.emplace_back(num, step);
+    result = max(result, steps);
+    st.push_back({num, steps});
   }
 
   return result;
@@ -1061,75 +1072,73 @@ int Purgatory::minOperations(const vector<string> &logs) {
   int result = 0;
 
   for (const string &log : logs) {
-    // register vs memory
-    char c = log[0];
+    const int delta = log[0] != '.' ? 1 : -(log[1] == '.');
 
-    if (c == '.') {
-      if (log[1] == '.') {
-        if (result > 0)
-          --result;
-      }
-    } else {
-      ++result;
-    }
+    result = max(0, result + delta);
   }
+
   return result;
 }
 
 int Purgatory::scoreOfParentheses(string s) {
   // register vs memory
   int depth = 0, count = 0;
+  char prev = '\0';
 
   // cpu pipelie
-  for (int i = 0; i < s.size(); ++i) {
-    if (s[i] == '(') {
+  for (const char c : s) {
+    if (c == '(') {
       ++depth;
     } else {
       --depth;
 
       // branch prediction
-      if (s[i - 1] == '(') {
+      if (prev == '(') {
         count += (1 << depth);
       }
     }
+
+    prev = c;
   }
 
   return count;
 }
 
 int Purgatory::maximumPossibleSize(const vector<int> &nums) {
-  int n = nums.size();
+  if (nums.empty())
+    return 0;
+
   int count = 1;
   int last = nums[0];
 
   // cpu pipelie
-  for (int i = 1; i < n; ++i) {
-    int curr = nums[i];
+  for (size_t i = 1; i < nums.size(); ++i) {
+    const int curr = nums[i];
+    const bool take = curr >= last;
 
-    if (curr >= last) {
-      ++count;
-      last = curr;
-    }
+    count += take;
+    last = take ? curr : last;
   }
 
   return count;
 }
 
 void dfsPreorderTraversal(TreeNode *node, vector<int> &result) {
-  // branch prediction
-  if (!node)
-    return;
 
   result.push_back(node->val);
 
-  dfsPreorderTraversal(node->left, result);
-  dfsPreorderTraversal(node->right, result);
+  if (node->left)
+    dfsPreorderTraversal(node->left, result);
+
+  if (node->right)
+    dfsPreorderTraversal(node->right, result);
 }
 
 vector<int> Purgatory::preorderTraversal(TreeNode *root) {
   vector<int> result;
 
-  dfsPreorderTraversal(root, result);
+  if (root)
+    dfsPreorderTraversal(root, result);
 
   return result;
 }
