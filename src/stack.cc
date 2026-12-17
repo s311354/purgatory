@@ -1144,77 +1144,71 @@ vector<int> Purgatory::preorderTraversal(TreeNode *root) {
 }
 
 int Purgatory::maxBalanceShipments(const vector<int> &weight) {
-  int n = weight.size();
+  const size_t n = weight.size();
   int count = 0;
 
-  for (int i = 0; i < n;) {
+  for (size_t i = 1; i < n;) {
     // branch prediction
     const bool split = weight[i] < weight[i - 1];
-    count += split;
 
-    i += split ? 2 : 1;
+    count += split;
+    i += 1 + split;
   }
 
   return count;
 }
 
 long long Purgatory::bowlSubarrays(const vector<int> &nums) {
-  int n = nums.size();
+  if (nums.size() < 3)
+    return 0;
 
-  // cache behavior
-  vector<int> stack;
-  stack.reserve(n);
+  unique_ptr<int[]> stack(new int[nums.size()]);
 
+  size_t top = 0;
   long long count = 0;
-  for (const int val : nums) {
-    while (!stack.empty() && val > stack.back()) {
-      stack.pop_back();
 
-      // branch prediction
-      if (!stack.empty())
-        ++count;
+  for (const int val : nums) {
+    while (top && val > stack[top - 1]) {
+      --top;
+      count += (top != 0);
     }
 
-    stack.push_back(val);
+    stack[top++] = val;
   }
 
   return count;
 }
 
 vector<long long> Purgatory::mergeAdjacent(const vector<int> &nums) {
-  int n = nums.size();
-  // cache behavior
   vector<long long> result;
-  result.reserve(n);
+  result.reserve(nums.size());
 
   for (const int num : nums) {
-    result.push_back(num);
+    long long curr = num;
 
-    while (result.size() >= 2) {
-      // register vs memory
-      const size_t top = result.size() - 1;
-      const long long right = result[top];
-      const long long left = result[top - 1];
-
-      if (right != left)
-        break;
-
+    while (!result.empty() && result.back() == curr) {
       result.pop_back();
-      result.back() = right + left;
+      curr += curr;
     }
+
+    result.push_back(curr);
   }
 
   return result;
 }
 
-void dfsPostorderTraversal(TreeNode *node, vector<int> &result) {
-  if (!node)
-    return;
+void dfsPostorderTraversal(const TreeNode *node, vector<int> &result) {
+  const TreeNode *const left = node->left;
+  const TreeNode *const right = node->right;
+  const int val = node->val;
 
-  dfsPostorderTraversal(node->left, result);
-  dfsPostorderTraversal(node->right, result);
+  if (left)
+    dfsPostorderTraversal(left, result);
 
-  result.push_back(node->val);
+  if (right)
+    dfsPostorderTraversal(right, result);
+
+  result.push_back(val);
 }
 
 vector<int> Purgatory::postorderTraversal(TreeNode *root) {
