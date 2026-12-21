@@ -224,21 +224,31 @@ vector<int> Purgatory::grayCode(int n) {
 
 static constexpr double EPS = 1e-6;
 
+namespace {
+// Helper: Generate all possible candidates for two numbers
+vector<double> generateCandidates(double a, double b) {
+  vector<double> candidates = {a + b, a - b, b - a, a * b};
+
+  if (fabs(b) > EPS)
+    candidates.push_back(a / b);
+  if (fabs(a) > EPS)
+    candidates.push_back(b / a);
+
+  return candidates;
+}
+} // namespace
+
 bool dfsJudgePoint(vector<double> &nums) {
   int n = nums.size();
 
   if (n == 1)
     return fabs(nums[0] - 24.0) < EPS;
 
-  // cpu pipeline
   for (int i = 0; i < n; ++i) {
-    // branch prediction
     for (int j = i + 1; j < n; ++j) {
-
-      // register vs memory
       double a = nums[i], b = nums[j];
 
-      // cache hebavior
+      // Build next state without i and j
       vector<double> next;
       next.reserve(n - 1);
 
@@ -246,19 +256,13 @@ bool dfsJudgePoint(vector<double> &nums) {
         if (k != i && k != j)
           next.push_back(nums[k]);
 
-      vector<double> candidates = {a + b, a - b, b - a, a * b};
-
-      if (fabs(b) > EPS)
-        candidates.push_back(a / b);
-      if (fabs(a) > EPS)
-        candidates.push_back(b / a);
+      // Try all arithmetic operations
+      vector<double> candidates = generateCandidates(a, b);
 
       for (double val : candidates) {
         next.push_back(val);
-
         if (dfsJudgePoint(next))
           return true;
-
         next.pop_back();
       }
     }

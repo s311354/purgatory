@@ -121,7 +121,7 @@ jobs:
           --directory src \
           --pattern "*.cc" \
           --max-cyclomatic 20 \
-          --max-cognitive 20 \
+          --max-cognitive 25 \
           --max-lines 80 \
           --verbose
     

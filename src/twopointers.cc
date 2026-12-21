@@ -461,6 +461,25 @@ int Purgatory::findRadius(vector<int> &house, vector<int> &heaters) {
   return maxRadius;
 }
 
+namespace {
+// Helper function to normalize index for circular array
+inline int normalizeIndex(int idx, int n) {
+  if (idx >= n || idx < 0)
+    return (idx % n + n) % n;
+  return idx;
+}
+
+// Helper function to check if direction matches expected
+inline bool matchesDirection(int value, bool isForward) {
+  return (value > 0) == isForward;
+}
+
+// Helper function to get next index in circular array
+inline int getNextIndex(const vector<int> &nums, int cur, int n) {
+  return normalizeIndex(cur + nums[cur], n);
+}
+} // namespace
+
 bool Purgatory::circularArrayLoop(vector<int> &nums) {
   int n = nums.size();
 
@@ -471,60 +490,44 @@ bool Purgatory::circularArrayLoop(vector<int> &nums) {
     int slow = i, fast = i;
     bool isForward = nums[i] > 0;
 
+    // Detect cycle using Floyd's algorithm
     while (true) {
-      int nextSlow = slow + nums[slow];
-      if (nextSlow >= n || nextSlow < 0)
-        nextSlow = (nextSlow % n + n) % n;
+      int nextSlow = getNextIndex(nums, slow, n);
       int valSlow = nums[nextSlow];
 
-      int nextFast = fast + nums[fast];
-      if (nextFast >= n || nextFast < 0)
-        nextFast = (nextFast % n + n) % n;
+      int nextFast = getNextIndex(nums, fast, n);
       int valFast1 = nums[nextFast];
-
-      nextFast = nextFast + valFast1;
-      if (nextFast >= n || nextFast < 0)
-        nextFast = (nextFast % n + n) % n;
+      nextFast = normalizeIndex(nextFast + valFast1, n);
       int valFast2 = nums[nextFast];
 
-      // branch prediction
-      if (((valSlow > 0) != isForward) || ((valFast1 > 0) != isForward) ||
-          ((valFast2 > 0) != isForward))
+      // Check if all directions match
+      if (!matchesDirection(valSlow, isForward) ||
+          !matchesDirection(valFast1, isForward) ||
+          !matchesDirection(valFast2, isForward))
         break;
 
       slow = nextSlow;
       fast = nextFast;
 
       if (slow == fast) {
-        int next = slow + nums[slow];
-
-        if (next >= n || next < 0)
-          next = (next % n + n) % n;
-
-        if (next == slow)
+        int next = getNextIndex(nums, slow, n);
+        if (next == slow) // Self-loop, not valid
           break;
-
         return true;
       }
     }
 
+    // Mark current path as visited
     int cur = i;
-
     while (true) {
-      // register vs memory
       int step = nums[cur];
-
-      if ((step > 0) != isForward)
+      if (!matchesDirection(step, isForward))
         break;
 
-      int nxt = cur + step;
-
-      if (nxt >= n || nxt < 0)
-        nxt = (nxt % n + n) % n;
-
+      int nxt = normalizeIndex(cur + step, n);
       nums[cur] = 0;
 
-      if (nxt == cur)
+      if (nxt == cur) // Self-loop
         break;
 
       cur = nxt;

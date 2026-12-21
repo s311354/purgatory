@@ -105,88 +105,94 @@ int Purgatory::longestConsecutive(vector<int> &nums) {
  *  using sliding window here because we can break the problem into checking
  * fixed-length segments T: O(n), S: O(m)
  */
+namespace {
+// Helper: Build word to ID mapping and target frequency array
+bool buildWordMapping(const vector<string> &words, size_t wordLen,
+                      unordered_map<string, size_t> &wordToId,
+                      vector<size_t> &targetFreq) {
+  for (const auto &word : words) {
+    if (word.size() != wordLen)
+      return false;
+  }
+  
+  wordToId.reserve(words.size());
+  targetFreq.reserve(words.size());
+
+  for (const auto &w : words) {
+    const auto entry = wordToId.emplace(w, targetFreq.size());
+    if (entry.second)
+      targetFreq.push_back(0);
+    ++targetFreq[entry.first->second];
+  }
+  
+  return true;
+}
+
+// Helper: Process sliding window for substring matching
+void processWindow(const string &s, size_t offset, size_t wordLen,
+                   size_t numWords, const unordered_map<string, size_t> &wordToId,
+                   const vector<size_t> &targetFreq, vector<int> &result) {
+  vector<size_t> seen(targetFreq.size(), 0);
+  deque<size_t> window;
+  string token(wordLen, '\0');
+  int left = offset;
+
+  const auto popLeft = [&]() {
+    --seen[window.front()];
+    window.pop_front();
+    left += wordLen;
+  };
+
+  for (size_t right = offset; right + wordLen <= s.size(); right += wordLen) {
+    memcpy(&token[0], s.data() + right, wordLen);
+
+    auto it = wordToId.find(token);
+    if (it == wordToId.end()) {
+      while (!window.empty())
+        popLeft();
+      left = right + wordLen;
+      continue;
+    }
+
+    size_t wid = it->second;
+    window.push_back(wid);
+    ++seen[wid];
+
+    while (seen[wid] > targetFreq[wid]) {
+      popLeft();
+    }
+
+    if (window.size() == numWords) {
+      result.push_back(static_cast<int>(left));
+      popLeft();
+    }
+  }
+}
+} // namespace
+
 vector<int> Purgatory::findSubstring(const string &s, vector<string> &words) {
   vector<int> result;
 
   if (words.empty() || s.empty())
     return result;
 
-  // register vs memory
   const size_t n = s.size();
   const size_t wordLen = words.front().size();
   const size_t numWords = words.size();
 
-  if (wordLen == 0)
+  if (wordLen == 0 || numWords > (n / wordLen))
     return result;
 
-  for (const auto &word : words) {
-    if (word.size() != wordLen)
-      return result;
-  }
-
-  if (numWords > (n / wordLen))
-    return result;
-
-  // cache behavior
   unordered_map<string, size_t> wordToId;
-  wordToId.reserve(numWords);
   vector<size_t> targetFreq;
-  targetFreq.reserve(numWords);
 
-  for (const auto &w : words) {
-    const auto entry = wordToId.emplace(w, targetFreq.size());
-
-    if (entry.second)
-      targetFreq.push_back(0);
-
-    ++targetFreq[entry.first->second];
-  }
-
-  vector<size_t> seen(targetFreq.size(), 0);
-  deque<size_t> window;
-  string token(wordLen, '\0');
+  if (!buildWordMapping(words, wordLen, wordToId, targetFreq))
+    return result;
 
   const size_t lastStart = n - numWords * wordLen;
 
   for (size_t offset = 0; offset < wordLen && offset <= lastStart; ++offset) {
-    int left = offset;
-
-    const auto popLeft = [&]() {
-      --seen[window.front()];
-      window.pop_front();
-      left += wordLen;
-    };
-
-    for (size_t right = offset; right + wordLen <= n; right += wordLen) {
-      // cpu pipeline
-      memcpy(&token[0], s.data() + right, wordLen);
-
-      auto it = wordToId.find(token);
-      if (it == wordToId.end()) {
-        while (!window.empty())
-          popLeft();
-
-        left = right + wordLen;
-        continue;
-      }
-
-      size_t wid = it->second;
-      window.push_back(wid);
-      ++seen[wid];
-
-      while (seen[wid] > targetFreq[wid]) {
-        popLeft();
-      }
-
-      if (window.size() == numWords) {
-        result.push_back(static_cast<int>(left));
-        popLeft();
-      }
-    }
-
-    while (!window.empty()) {
-      popLeft();
-    }
+    processWindow(s, offset, wordLen, numWords, wordToId, targetFreq, result);
   }
 
   return result;

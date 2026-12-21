@@ -158,23 +158,20 @@ void Purgatory::solve(vector<vector<char>> &board) {
  * overlapping subproblems: each cell's longest path depends only on its
  * neighbors T: O(m*n), S: O(m*n)
  */
-int Purgatory::longestIncreasingPath(vector<vector<int>> &matrix) {
-  if (matrix.empty() || matrix[0].empty())
-    return 0;
+namespace {
+// Direction vectors for 4-directional movement
+constexpr int DIRS[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
+// Helper: Count incoming edges for topological sort
+void countIncomingEdges(const vector<vector<int>> &matrix, 
+                        vector<vector<int>> &memo) {
   int m = matrix.size(), n = matrix[0].size();
-  // cache behavoir
-  vector<vector<int>> memo(m, vector<int>(n, 0));
-
-  // register vs memory
-  int dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-
-  // function call
+  
   for (int r = 0; r < m; ++r) {
     for (int c = 0; c < n; ++c) {
       for (int k = 0; k < 4; ++k) {
-        int nr = r + dirs[k][0];
-        int nc = c + dirs[k][1];
+        int nr = r + DIRS[k][0];
+        int nc = c + DIRS[k][1];
 
         if ((unsigned)nr < (unsigned)m && (unsigned)nc < (unsigned)n &&
             matrix[nr][nc] > matrix[r][c]) {
@@ -183,9 +180,13 @@ int Purgatory::longestIncreasingPath(vector<vector<int>> &matrix) {
       }
     }
   }
+}
 
-  queue<pair<int, int>> q;
-
+// Helper: Initialize queue with cells having no incoming edges
+void initializeQueue(const vector<vector<int>> &memo, 
+                     queue<pair<int, int>> &q) {
+  int m = memo.size(), n = memo[0].size();
+  
   for (int r = 0; r < m; ++r) {
     for (int c = 0; c < n; ++c) {
       if (memo[r][c] == 0) {
@@ -193,9 +194,43 @@ int Purgatory::longestIncreasingPath(vector<vector<int>> &matrix) {
       }
     }
   }
+}
+
+// Helper: Process neighbors and update incoming edge counts
+void processNeighbors(int r, int c, const vector<vector<int>> &matrix,
+                      vector<vector<int>> &memo, queue<pair<int, int>> &q) {
+  int m = matrix.size(), n = matrix[0].size();
+  
+  for (int k = 0; k < 4; ++k) {
+    int nr = r + DIRS[k][0];
+    int nc = c + DIRS[k][1];
+
+    if ((unsigned)nr < (unsigned)m && (unsigned)nc < n &&
+        matrix[nr][nc] < matrix[r][c]) {
+      if (--memo[nr][nc] == 0)
+        q.emplace(nr, nc);
+    }
+  }
+}
+} // namespace
+
+int Purgatory::longestIncreasingPath(vector<vector<int>> &matrix) {
+  if (matrix.empty() || matrix[0].empty())
+    return 0;
+
+  int m = matrix.size(), n = matrix[0].size();
+  vector<vector<int>> memo(m, vector<int>(n, 0));
+
+  // Count incoming edges (topological sort preparation)
+  countIncomingEdges(matrix, memo);
+
+  // Initialize queue with leaf nodes
+  queue<pair<int, int>> q;
+  initializeQueue(memo, q);
 
   int ans = 0;
 
+  // BFS level-order traversal
   while (!q.empty()) {
     int sz = q.size();
     ans++;
@@ -203,19 +238,7 @@ int Purgatory::longestIncreasingPath(vector<vector<int>> &matrix) {
     while (sz--) {
       auto [r, c] = q.front();
       q.pop();
-
-      for (int k = 0; k < 4; ++k) {
-        // register vs memory
-        int nr = r + dirs[k][0];
-        int nc = c + dirs[k][1];
-
-        // branch prediction
-        if ((unsigned)nr < (unsigned)m && (unsigned)nc < n &&
-            matrix[nr][nc] < matrix[r][c]) {
-          if (--memo[nr][nc] == 0)
-            q.emplace(nr, nc);
-        }
-      }
+      processNeighbors(r, c, matrix, memo, q);
     }
   }
 

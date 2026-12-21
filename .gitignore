@@ -20,4 +20,4 @@ complexity-report.txt
 cppcheck-report.txt
 
 # Generated documentation (keep source docs)
-docs/generated/
+/docs
