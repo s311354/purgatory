@@ -144,7 +144,7 @@ Analyze and enforce code complexity thresholds:
   --max-lines 80
 ```
 
-See [docs/COMPLEXITY.md](docs/COMPLEXITY.md) for detailed documentation on complexity metrics and best practices.
+See `docs/COMPLEXITY.md` for detailed documentation on complexity metrics and best practices (generated locally).
 
 To review and apply fixes for cppcheck findings:
 
@@ -164,18 +164,18 @@ See [.github/CI_CD.md](.github/CI_CD.md) for workflow triggers, release behavior
 
 purgatory includes **310 algorithm implementations** organized by pattern:
 
-📚 **[Complete Algorithm Index](docs/ALGORITHMS.md)** - Full catalog with complexity analysis
+📚 **Complete Algorithm Index** - See `docs/ALGORITHMS.md` (generated locally)
 
-### Quick Links
+### Algorithm Categories
 
-- [Array & String (42+)](docs/algorithms/array.md)
-- [Hash Map (24+)](docs/algorithms/hashmap.md)
-- [Two Pointers (36)](docs/algorithms/twopointers.md)
-- [Sliding Window (19+)](docs/algorithms/slidingwindow.md)
-- [Stack (44+)](docs/algorithms/stack.md)
-- [Tree & Graph (23+)](docs/algorithms/tree-graph.md)
-- [Advanced Topics](docs/algorithms/advanced.md) - Heap, DP, Backtracking, Binary Search, etc.
-- [Quick Reference](docs/QUICK_REFERENCE.md) - Pattern recognition & templates
+- Array & String (42+)
+- Hash Map (24+)
+- Two Pointers (36)
+- Sliding Window (19+)
+- Stack (44+)
+- Tree & Graph (23+)
+- Advanced Topics - Heap, DP, Backtracking, Binary Search, etc.
+- Quick Reference - Pattern recognition & templates (see `docs/QUICK_REFERENCE.md`)
 
 ## Design principles
 

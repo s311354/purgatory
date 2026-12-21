@@ -154,9 +154,8 @@ jobs:
         echo "Checking documentation files..."
         test -f README.md
         test -f LICENSE
-        test -f docs/ALGORITHMS.md
         test -f scripts/tmux-session.sh
-        echo "✓ All documentation files present"
+        echo "✓ All required documentation files present"
     
     - name: Validate markdown links
       uses: lycheeverse/lychee-action@v2
