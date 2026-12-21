@@ -14,3 +14,10 @@ gentoo
 coverage*.html
 coverage.xml
 coverage-summary.txt
+
+# Complexity analysis reports
+complexity-report.txt
+cppcheck-report.txt
+
+# Generated documentation (keep source docs)
+docs/generated/

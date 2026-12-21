@@ -127,6 +127,25 @@ Use `coverage.sh` to generate code coverage reports:
 ./scripts/coverage.sh --clean          # Clean coverage artifacts
 ```
 
+### Complexity Analysis
+
+Analyze and enforce code complexity thresholds:
+
+```shell
+# Analyze complexity metrics for all algorithms
+./scripts/complexity_analyzer.py --directory src --pattern "*.cc"
+
+# Check against thresholds (used in CI)
+./scripts/complexity_check.py \
+  --directory src \
+  --pattern "*.cc" \
+  --max-cyclomatic 20 \
+  --max-cognitive 20 \
+  --max-lines 80
+```
+
+See [docs/COMPLEXITY.md](docs/COMPLEXITY.md) for detailed documentation on complexity metrics and best practices.
+
 To review and apply fixes for cppcheck findings:
 
 ### Development Environment

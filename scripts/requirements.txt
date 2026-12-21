@@ -1,0 +1,3 @@
+# Python dependencies for purgatory analysis scripts
+lizard>=1.17.10
+lizard-cognitive-complexity>=0.0.1

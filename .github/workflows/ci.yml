@@ -97,6 +97,50 @@ jobs:
           '*.h' '*.hh' '*.hpp' '*.hxx' |
           xargs -0 clang-format-14 --style=file --dry-run --Werror
 
+  complexity-analysis:
+    name: Complexity Analysis
+    runs-on: ubuntu-22.04
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+    
+    - name: Install lizard
+      run: |
+        pip install lizard lizard-cognitive-complexity
+    
+    - name: Run complexity check
+      run: |
+        python3 scripts/complexity_check.py \
+          --directory src \
+          --pattern "*.cc" \
+          --max-cyclomatic 20 \
+          --max-cognitive 20 \
+          --max-lines 80 \
+          --verbose
+    
+    - name: Generate full complexity report
+      if: always()
+      run: |
+        python3 scripts/complexity_analyzer.py \
+          --directory src \
+          --pattern "*.cc" \
+          --recursive > complexity-report.txt || true
+    
+    - name: Upload complexity report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: complexity-report
+        path: complexity-report.txt
+        retention-days: 30
+
   documentation:
     name: Documentation Check
     runs-on: ubuntu-22.04

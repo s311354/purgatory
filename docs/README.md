@@ -6,6 +6,8 @@
 docs/
 ├── ALGORITHMS.md           # Main index with overview
 ├── QUICK_REFERENCE.md      # Pattern templates and tips
+├── COMPLEXITY.md           # Code complexity analysis guide
+├── complexity_analysis_summary.md  # CI integration overview
 └── algorithms/
     ├── array.md            # Array & String (40+ problems)
     ├── hashmap.md          # Hash Map (24+ problems)
@@ -64,6 +66,36 @@ docs/
 3. Memorize [Common Techniques](QUICK_REFERENCE.md#common-techniques)
 4. Review [Interview Tips](QUICK_REFERENCE.md#interview-tips)
 
+## 🛠️ Development & Code Quality
+
+### Complexity Analysis
+Learn about code complexity metrics and enforcement:
+- **[COMPLEXITY.md](COMPLEXITY.md)** - Complete guide to complexity analysis
+  - Cyclomatic complexity (control flow)
+  - Cognitive complexity (understandability)
+  - Function length standards
+  - CI integration and thresholds
+  - Refactoring best practices
+
+- **[complexity_analysis_summary.md](complexity_analysis_summary.md)** - Quick overview
+  - What was added to CI
+  - Current status and violations
+  - How to use the tools locally
+
+### Tools
+```bash
+# Analyze complexity metrics
+./scripts/complexity_analyzer.py --directory src --pattern "*.cc"
+
+# Check against CI thresholds
+./scripts/complexity_check.py \
+  --directory src \
+  --pattern "*.cc" \
+  --max-cyclomatic 20 \
+  --max-cognitive 20 \
+  --max-lines 80
+```
+
 ## 🔍 Search Tips
 
 ### By Keyword
@@ -92,6 +124,17 @@ When adding algorithms:
    ```
 
 3. **Update test coverage** in `test/test.cc`
+
+4. **Check code complexity** - Ensure functions meet quality thresholds
+   ```bash
+   ./scripts/complexity_check.py --directory src --pattern "*.cc"
+   ```
+
+5. **Run formatting and static analysis**
+   ```bash
+   ./scripts/format.sh check
+   ./scripts/cppcheck.sh check
+   ```
 
 ## 🚀 Getting Started
 
