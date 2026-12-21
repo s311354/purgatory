@@ -163,10 +163,10 @@ namespace {
 constexpr int DIRS[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 // Helper: Count incoming edges for topological sort
-void countIncomingEdges(const vector<vector<int>> &matrix, 
+void countIncomingEdges(const vector<vector<int>> &matrix,
                         vector<vector<int>> &memo) {
   int m = matrix.size(), n = matrix[0].size();
-  
+
   for (int r = 0; r < m; ++r) {
     for (int c = 0; c < n; ++c) {
       for (int k = 0; k < 4; ++k) {
@@ -183,10 +183,10 @@ void countIncomingEdges(const vector<vector<int>> &matrix,
 }
 
 // Helper: Initialize queue with cells having no incoming edges
-void initializeQueue(const vector<vector<int>> &memo, 
+void initializeQueue(const vector<vector<int>> &memo,
                      queue<pair<int, int>> &q) {
   int m = memo.size(), n = memo[0].size();
-  
+
   for (int r = 0; r < m; ++r) {
     for (int c = 0; c < n; ++c) {
       if (memo[r][c] == 0) {
@@ -200,7 +200,7 @@ void initializeQueue(const vector<vector<int>> &memo,
 void processNeighbors(int r, int c, const vector<vector<int>> &matrix,
                       vector<vector<int>> &memo, queue<pair<int, int>> &q) {
   int m = matrix.size(), n = matrix[0].size();
-  
+
   for (int k = 0; k < 4; ++k) {
     int nr = r + DIRS[k][0];
     int nc = c + DIRS[k][1];

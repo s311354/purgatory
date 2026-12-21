@@ -1223,50 +1223,55 @@ vector<int> Purgatory::postorderTraversal(TreeNode *root) {
 
 string Purgatory::decodeAtIndex(string s, int k) {
   long long size = 0;
+  size_t i = 0;
+  long long index = k - 1LL;
 
-  for (const char c : s) {
-    if (!isdigit(c)) {
-      size += 1;
-    } else {
-      size *= (c - '0');
-    }
+  for (; i < s.size(); ++i) {
+    const char c = s[i];
+
+    if (c >= '2' && c <= '9')
+      size *= c - '0';
+    else
+      ++size;
+
+    if (size > index)
+      break;
   }
 
-  for (int i = s.size() - 1; i >= 0; --i) {
-    char c = s[i];
+  for (i++; i != 0;) {
+    const char c = s[--i];
 
     // cpu pipelie
     if (c >= '2' && c <= '9') {
-      int d = c - '0';
-      size /= d;
-      if (k > size)
-        k %= size;
+      size /= c - '0';
+
+      if (index >= size)
+        index %= size;
     } else {
       // branch prediction
-      if (k == 0 || k == size) {
+      if (index == --size) {
         return string(1, c);
       }
-      --size;
     }
   }
   return "";
 }
 
 bool Purgatory::isValidString(string s) {
-  string st;
-  // cache behavior
-  st.reserve(s.size());
+  const size_t n = s.size();
+  size_t top = 0;
 
-  for (char c : s) {
-    st.push_back(c);
-    int n = st.size();
+  for (size_t i = 0; i < n; ++i) {
+    const char c = s[i];
 
     // branch prediction
-    if (n >= 3 && st[n - 3] == 'a' && st[n - 2] == 'b' && st[n - 1] == 'c') {
-      st.resize(n - 3);
+    if (c == 'c' && top >= 2 && s[top - 1] == 'b' && s[top - 2] == 'a') {
+      top -= 2;
+    } else {
+      s[top++] = c;
     }
   }
-  return st.empty();
+  return top == 0;
 }
 
 } // namespace purgatory

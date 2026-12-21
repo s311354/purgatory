@@ -114,7 +114,7 @@ bool buildWordMapping(const vector<string> &words, size_t wordLen,
     if (word.size() != wordLen)
       return false;
   }
-  
+
   wordToId.reserve(words.size());
   targetFreq.reserve(words.size());
 
@@ -124,13 +124,14 @@ bool buildWordMapping(const vector<string> &words, size_t wordLen,
       targetFreq.push_back(0);
     ++targetFreq[entry.first->second];
   }
-  
+
   return true;
 }
 
 // Helper: Process sliding window for substring matching
 void processWindow(const string &s, size_t offset, size_t wordLen,
-                   size_t numWords, const unordered_map<string, size_t> &wordToId,
+                   size_t numWords,
+                   const unordered_map<string, size_t> &wordToId,
                    const vector<size_t> &targetFreq, vector<int> &result) {
   vector<size_t> seen(targetFreq.size(), 0);
   deque<size_t> window;
