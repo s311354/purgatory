@@ -21,3 +21,4 @@ cppcheck-report.txt
 
 # Generated documentation (keep source docs)
 /docs
+docs/
