@@ -11,23 +11,23 @@ bool Purgatory::hasCycle(ListNode *head) {
   if (!head)
     return false;
 
-  ListNode *tortoise = head;
-  ListNode *hare = head->next;
+  ListNode *slow = head;
+  ListNode *fast = head->next;
 
   size_t power = 1;
   size_t length = 1;
 
-  while (hare) {
-    if (tortoise == hare)
+  while (fast) {
+    if (slow == fast)
       return true;
 
     if (length == power) {
-      tortoise = hare;
-      power <<= 1;
+      slow = fast;
+      power *= 2;
       length = 0;
     }
 
-    hare = hare->next;
+    fast = fast->next;
     ++length;
   }
 
@@ -41,7 +41,6 @@ bool Purgatory::hasCycle(ListNode *head) {
  */
 ListNode *Purgatory::addTwoNumber(ListNode *l1, ListNode *l2) {
   ListNode dummy(0);
-
   ListNode *tail = &dummy;
 
   int carry = 0;
@@ -59,13 +58,8 @@ ListNode *Purgatory::addTwoNumber(ListNode *l1, ListNode *l2) {
       l2 = l2->next;
     }
 
-    // compiler optimization
-    if (sum >= 10) {
-      carry = 1;
-      sum -= 10;
-    } else {
-      carry = 0;
-    }
+    carry = (sum >= 10);
+    sum -= carry * 10;
 
     ListNode *node = new ListNode(sum);
     tail->next = node;
@@ -83,6 +77,9 @@ ListNode *Purgatory::addTwoNumber(ListNode *l1, ListNode *l2) {
  *  T: O(n), S: O(1)
  */
 ListNode *Purgatory::removeNthFromEnd(ListNode *head, int n) {
+  if (n <= 0)
+    return head;
+
   ListNode dummy(0);
   dummy.next = head;
 
@@ -90,6 +87,9 @@ ListNode *Purgatory::removeNthFromEnd(ListNode *head, int n) {
   ListNode *slow = &dummy;
 
   for (int i = 0; i <= n; ++i) {
+    if (!fast)
+      return head;
+
     fast = fast->next;
   }
 
