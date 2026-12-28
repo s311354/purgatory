@@ -115,24 +115,27 @@ ListNode *Purgatory::reverseKGroup(ListNode *head, int k) {
   if (!head || k <= 1)
     return head;
 
-  // cpu pipeline
-  int len = 0;
-  for (ListNode *p = head; p; p = p->next)
-    len++;
-
   ListNode dummy(0);
   dummy.next = head;
 
   ListNode *groupPrev = &dummy;
-  const int groupCount = len / k;
+  ListNode *groupTail = head;
 
   // branch prediction
-  for (int g = 0; g < groupCount; ++g) {
-    // register vs memory
-    ListNode *curr = groupPrev->next;
+  while (groupTail) {
+    ListNode *groupNext = groupTail;
+    int count = 0;
 
-    ListNode *groupTail = curr;
-    ListNode *prev = nullptr;
+    for (; count < k && groupNext; ++count) {
+      groupNext = groupNext->next;
+    }
+
+    if (count != k)
+      break;
+
+    // register vs memory
+    ListNode *prev = groupNext;
+    ListNode *curr = groupTail;
 
     for (int i = 0; i < k; ++i) {
       ListNode *next = curr->next;
@@ -143,8 +146,8 @@ ListNode *Purgatory::reverseKGroup(ListNode *head, int k) {
 
     // cpu pipeline
     groupPrev->next = prev;
-    groupTail->next = curr;
     groupPrev = groupTail;
+    groupTail = groupNext;
   }
 
   return dummy.next;
@@ -173,39 +176,28 @@ bool Purgatory::isPalindromeLinkedList(ListNode *head) {
   }
 
   // register vs memory
-  ListNode *secondHalfHead = prev;
-  ListNode *p1 = head, *p2 = secondHalfHead;
+  ListNode *left = head;
+  second = prev;
+  prev = nullptr;
 
   bool result = true;
 
-  while (p2) {
-    if (p1->val != p2->val) {
-      result = false;
-      break;
-    }
-
-    p1 = p1->next;
-    p2 = p2->next;
-  }
-
-  second = secondHalfHead;
-  prev = nullptr;
-
   while (second) {
+    result &= (left->val == second->val);
+
     ListNode *next = second->next;
+    second->next = prev;
+
     prev = second;
     second = next;
+    left = left->next;
   }
-
-  slow->next = prev;
 
   return result;
 }
 
 ListNode *Purgatory::swapPairs(ListNode *head) {
   ListNode dummy(0);
-  dummy.next = head;
-
   ListNode *prev = &dummy;
   ListNode *first = head;
 
@@ -216,11 +208,12 @@ ListNode *Purgatory::swapPairs(ListNode *head) {
 
     prev->next = second;
     second->next = first;
-    first->next = nextPair;
 
     prev = first;
     first = nextPair;
   }
+
+  prev->next = first;
 
   return dummy.next;
 }
@@ -232,13 +225,9 @@ ListNode *Purgatory::reorderList(ListNode *head) {
   // register vs memory
   ListNode *slow = head, *fast = head;
 
-  while (fast) {
-    ListNode *fastNext = fast->next;
-    if (!fastNext)
-      break;
-
+  while (fast && fast->next) {
     slow = slow->next;
-    fast = fastNext->next;
+    fast = fast->next->next;
   }
 
   ListNode *prev = nullptr, *curr = slow;
@@ -250,22 +239,17 @@ ListNode *Purgatory::reorderList(ListNode *head) {
   }
 
   // register vs memory
-  ListNode *p1 = head, *p2 = prev;
-  if (!p2)
-    return head;
+  ListNode *left = head, *right = prev;
 
-  for (;;) {
-    ListNode *n1 = p1->next;
-    ListNode *n2 = p2->next;
+  while (right && right->next) {
+    ListNode *leftNext = left->next;
+    ListNode *rightNext = right->next;
 
-    if (!n2)
-      break;
+    left->next = right;
+    right->next = leftNext;
 
-    p1->next = p2;
-    p2->next = n1;
-
-    p1 = n1;
-    p2 = n2;
+    left = leftNext;
+    right = rightNext;
   }
 
   return head;
