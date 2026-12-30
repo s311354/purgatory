@@ -255,72 +255,68 @@ ListNode *Purgatory::reorderList(ListNode *head) {
   return head;
 }
 
-int Purgatory::numComponents(ListNode *head, vector<int> &nums) {
+int Purgatory::numComponents(ListNode *head, const vector<int> &nums) {
   if (!head || nums.empty())
     return 0;
 
-  unordered_set<int> nodeSet;
-  nodeSet.reserve(nums.size());
-  nodeSet.insert(nums.begin(), nums.end());
+  constexpr int MAX_NODES = 10000;
+  uint8_t selected[MAX_NODES] = {};
+
+  for (int num : nums) {
+    selected[num] = 1;
+  }
 
   int componentCount = 0;
-  bool inComponent = false;
+  unsigned int prev = 0;
 
-  for (ListNode *current = head; current; current = current->next) {
-    const bool selected = nodeSet.find(current->val) != nodeSet.end();
+  for (ListNode *curr = head; curr; curr = curr->next) {
+    const unsigned int currSelected = selected[curr->val];
 
-    componentCount += selected && !inComponent;
-
-    inComponent = selected;
+    componentCount += currSelected & (prev ^ 1U);
+    prev = currSelected;
   }
 
   return componentCount;
 }
 
 vector<int> Purgatory::nodesBetweenCriticalPoints(ListNode *head) {
-  if (!head || !head->next || !head->next->next)
+  if (!head || !head->next)
     return {-1, -1};
 
-  int currentIndex = 2;
-  int firstCritical = -1;
-  int previousCritical = -1;
+  int index = 2;
+  int first = -1;
+  int last = -1;
   int minDistance = INT_MAX;
 
   ListNode *curr = head->next;
-  int prevVal = head->val;
   int currVal = curr->val;
+  const int headVal = head->val;
 
-  while (curr->next) {
-    // register vs memory
-    ListNode *next = curr->next;
+  int prevSlope = (currVal > headVal) - (currVal < headVal);
 
-    int nextVal = next->val;
+  for (ListNode *next = curr->next; next; next = next->next) {
+    const int nextVal = next->val;
 
-    // branch prediction
-    const bool isCritical = ((currVal > prevVal) && (currVal > nextVal)) ||
-                            ((currVal < prevVal) && (currVal < nextVal));
+    const int slope = (nextVal > currVal) - (nextVal < currVal);
 
-    if (isCritical) {
-      if (firstCritical == -1)
-        firstCritical = currentIndex;
+    if ((prevSlope * slope) < 0) {
+      if (last == -1)
+        first = index;
+      else
+        minDistance = min(minDistance, index - last);
 
-      if (previousCritical != -1)
-        minDistance = min(minDistance, currentIndex - previousCritical);
-
-      previousCritical = currentIndex;
+      last = index;
     }
 
-    prevVal = currVal;
+    prevSlope = slope;
     currVal = nextVal;
-
-    curr = next;
-    ++currentIndex;
+    ++index;
   }
 
-  if (firstCritical == previousCritical)
+  if (first == last)
     return {-1, -1};
 
-  return {minDistance, previousCritical - firstCritical};
+  return {minDistance, last - first};
 }
 
 ListNode *reverseListRemoveNodes(ListNode *head) {

@@ -622,7 +622,7 @@ public:
 
   ListNode *reorderList(ListNode *head);
 
-  int numComponents(ListNode *head, vector<int> &nums);
+  int numComponents(ListNode *head, const vector<int> &nums);
 
   vector<int> nodesBetweenCriticalPoints(ListNode *head);
 
