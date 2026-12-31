@@ -319,38 +319,36 @@ vector<int> Purgatory::nodesBetweenCriticalPoints(ListNode *head) {
   return {minDistance, last - first};
 }
 
-ListNode *reverseListRemoveNodes(ListNode *head) {
-  ListNode *prev = nullptr;
-
-  while (head) {
-    ListNode *nextNode = head->next;
-    head->next = prev;
-    prev = head;
-    head = nextNode;
-  }
-
-  return prev;
-}
-
 ListNode *Purgatory::removeNodes(ListNode *head) {
   if (!head || !head->next)
     return head;
 
-  ListNode *curr = reverseListRemoveNodes(head);
+  ListNode *prev = nullptr;
+  ListNode *curr = head;
 
-  ListNode *result = nullptr;
-  int maxValue = INT_MIN;
+  while (curr) {
+    ListNode *next = curr->next;
+    curr->next = prev;
+    prev = curr;
+    curr = next;
+  }
+
+  ListNode *result = prev;
+  if (!result)
+    return nullptr;
+
+  int maxValue = result->val;
+
+  curr = result->next;
+  result->next = nullptr;
 
   while (curr) {
     // register vs memory
     ListNode *next = curr->next;
+    const int value = curr->val;
 
-    // branch prediction
-    const bool isDelete = curr->val < maxValue;
-
-    if (!isDelete) {
-      maxValue = curr->val;
-
+    if (value >= maxValue) {
+      maxValue = value;
       curr->next = result;
       result = curr;
     }
@@ -365,26 +363,28 @@ ListNode *Purgatory::doubleIt(ListNode *head) {
   if (!head)
     return nullptr;
 
-  if (head->val >= 5)
+  ListNode *curr = head;
+  int value = curr->val;
+
+  if (value >= 5)
     head = new ListNode(0, head);
 
-  ListNode *curr = head;
+  ListNode *next = curr->next;
 
-  while (curr) {
-    ListNode *next = curr->next;
+  while (next) {
+    const int nextValue = next->val;
 
     // register vs memory
-    int doubleValue = (curr->val << 1);
+    int doubleValue = (value << 1) + (nextValue >= 5);
 
-    if (next && next->val >= 5)
-      ++doubleValue;
+    curr->val = doubleValue - ((value >= 5) ? 10 : 0);
 
-    if (doubleValue >= 10)
-      doubleValue -= 10;
-
-    curr->val = doubleValue;
+    value = nextValue;
     curr = next;
+    next = curr->next;
   }
+
+  curr->val = (value << 1) - ((value >= 5) ? 10 : 0);
 
   return head;
 }
@@ -393,10 +393,11 @@ ListNode *Purgatory::middleNode(ListNode *head) {
   // register vs memory
   ListNode *first = head;
   ListNode *second = head;
+  ListNode *next = nullptr;
 
-  while (second && second->next) {
+  while (second && (next = second->next)) {
     first = first->next;
-    second = second->next->next;
+    second = next->next;
   }
 
   return first;
@@ -404,25 +405,29 @@ ListNode *Purgatory::middleNode(ListNode *head) {
 
 ListNode *Purgatory::mergeNodes(ListNode *head) {
   // register vs memory
+  ListNode *result = head->next;
   ListNode *write = head;
-  ListNode *curr = head->next;
+  ListNode *curr = result;
 
-  while (curr != nullptr) {
-    // register vs memory
-    int sum = 0;
-    while (curr->val != 0) {
-      sum += curr->val;
-      curr = curr->next;
+  int sum = 0;
+
+  while (curr) {
+    const int value = curr->val;
+    ListNode *next = curr->next;
+
+    if (value != 0) {
+      sum += value;
+    } else {
+      write = write->next;
+      write->val = sum;
+      sum = 0;
     }
 
-    write = write->next;
-    write->val = sum;
-
-    curr = curr->next;
+    curr = next;
   }
 
   write->next = nullptr;
-  return head->next;
+  return result;
 }
 
 ListNode *Purgatory::insertGreatestCommonDivisors(ListNode *head) {
